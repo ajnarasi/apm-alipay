@@ -1,0 +1,22 @@
+{
+  "name": "apm-alipay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alipay+ 4-workflow PM demo (Cashier, Auto Debit, Merchant-presented, User-presented). Static HTML + Express mock API, Vercel-ready.",
+  "main": "api/index.js",
+  "scripts": {
+    "start": "node api/index.js",
+    "dev": "node api/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ajnarasi/apm-alipay.git"
+  },
+  "license": "MIT"
+}

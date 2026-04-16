@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alipay+ Integration — 4 Workflows Demo</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0a0a; color: #e0e0e0; padding: 20px; }
+    h1 { color: #1677FF; margin-bottom: 4px; font-size: 1.5em; }
+    .subtitle { color: #888; margin-bottom: 16px; font-size: 0.85em; }
+    .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .brand-badge { background: #1677FF; color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 0.75em; letter-spacing: 0.5px; }
+    .tab-bar { display: flex; gap: 6px; border-bottom: 1px solid #333; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab { background: transparent; border: 1px solid #333; border-bottom: none; color: #888; padding: 10px 16px; cursor: pointer; border-radius: 6px 6px 0 0; font-size: 0.85em; font-weight: 600; }
+    .tab.active { color: #1677FF; border-color: #1677FF #1677FF transparent #1677FF; background: #0f1a2e; }
+    .tab:hover:not(.active) { color: #ccc; background: #141414; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1400px; }
+    .panel { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .panel h2 { color: #aaa; font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+    .panel h3 { color: #ccc; font-size: 0.85em; margin: 12px 0 6px; }
+    .step { margin-bottom: 10px; padding: 10px; background: #222; border-radius: 6px; border-left: 3px solid #444; }
+    .step.active { border-left-color: #1677FF; }
+    .step.pass { border-left-color: #4caf50; }
+    .step.fail { border-left-color: #f44336; }
+    .step-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .step-title { font-weight: 600; font-size: 0.85em; }
+    .step-endpoint { font-family: ui-monospace, Menlo, monospace; font-size: 0.72em; color: #1677FF; margin-top: 2px; }
+    .badge { font-size: 0.7em; padding: 2px 8px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+    .badge.pass { background: #1b5e20; color: #4caf50; }
+    .badge.fail { background: #b71c1c; color: #ef9a9a; }
+    .badge.pending { background: #333; color: #888; }
+    .badge.active { background: #0f2a4a; color: #64b5f6; }
+    .step-detail { font-size: 0.72em; color: #888; margin-top: 6px; font-family: ui-monospace, Menlo, monospace; white-space: pre-wrap; max-height: 160px; overflow-y: auto; background: #121212; padding: 6px; border-radius: 4px; }
+    button { background: #1677FF; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.8em; margin-top: 6px; margin-right: 6px; }
+    button:hover { background: #0d5bbf; }
+    button:disabled { background: #444; color: #666; cursor: not-allowed; }
+    button.secondary { background: #333; color: #ccc; }
+    button.secondary:hover { background: #444; }
+    input[type="text"], input[type="number"] { background: #121212; color: #e0e0e0; border: 1px solid #333; padding: 6px 8px; border-radius: 4px; font-family: ui-monospace, Menlo, monospace; font-size: 0.8em; width: 100%; margin-top: 4px; }
+    .field-table { width: 100%; font-size: 0.72em; border-collapse: collapse; margin-top: 8px; }
+    .field-table th, .field-table td { padding: 4px 8px; border: 1px solid #2a2a2a; text-align: left; vertical-align: top; }
+    .field-table th { background: #1f1f1f; color: #aaa; font-weight: 600; }
+    .field-table td code { color: #1677FF; font-family: ui-monospace, Menlo, monospace; }
+    .field-table .m { color: #f44336; font-weight: 700; }
+    .field-table .o { color: #888; }
+    .mermaid { background: #fff; border-radius: 6px; padding: 8px; text-align: center; min-height: 200px; }
+    .inspector { position: fixed; bottom: 0; left: 0; right: 0; background: #0f0f0f; border-top: 2px solid #1677FF; height: 220px; overflow-y: auto; padding: 10px 20px; z-index: 50; }
+    .inspector-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .inspector h3 { color: #1677FF; font-size: 0.8em; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+    .log-entry { font-family: ui-monospace, Menlo, monospace; font-size: 0.7em; padding: 4px 6px; border-left: 2px solid #1677FF; margin-bottom: 4px; background: #151515; }
+    .log-entry.fail { border-left-color: #f44336; }
+    .log-method { color: #64b5f6; font-weight: 700; }
+    .log-status { color: #4caf50; }
+    .log-status.fail { color: #ef9a9a; }
+    .log-payload { color: #888; white-space: pre-wrap; margin-top: 2px; max-height: 80px; overflow-y: auto; }
+    body { padding-bottom: 240px; }
+    .takeaway { background: #0f1a2e; border: 1px solid #1677FF; color: #64b5f6; padding: 10px 12px; border-radius: 6px; font-size: 0.85em; margin-top: 12px; }
+    .takeaway strong { color: #1677FF; }
+    .intro-card { background: linear-gradient(135deg, #0f1a2e 0%, #1a1a1a 100%); border: 1px solid #1677FF; padding: 20px; border-radius: 10px; margin-bottom: 16px; }
+    .intro-card h2 { color: #1677FF; margin-bottom: 8px; }
+    .intro-card ul { margin-left: 20px; margin-top: 8px; font-size: 0.85em; }
+    .intro-card li { margin-bottom: 4px; }
+    .timer-table { font-size: 0.78em; width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .timer-table td { padding: 4px 8px; border: 1px solid #2a2a2a; }
+    .wallet-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .wallet-chip { background: #0f1a2e; color: #64b5f6; padding: 3px 10px; border-radius: 12px; font-size: 0.72em; border: 1px solid #1677FF; }
+    a { color: #1677FF; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="brand-row">
+    <span class="brand-badge">Alipay+</span>
+    <h1 style="margin-bottom:0;">Integration Prototype — 4 Workflows</h1>
+  </div>
+  <p class="subtitle">
+    Educational PM demo (20 min) &middot; Source: <em>Alipay+ integration solution - 3.15.2026.pdf</em> &middot;
+    <a href="https://github.com/ajnarasi/apm-alipay" target="_blank" rel="noopener">GitHub</a>
+  </p>
+
+  <div class="tab-bar" id="tab-bar">
+    <button class="tab active" data-tab="intro">Overview</button>
+    <button class="tab" data-tab="cashier">1 &middot; Cashier Payment</button>
+    <button class="tab" data-tab="autodebit">2 &middot; Auto Debit</button>
+    <button class="tab" data-tab="mpm">3 &middot; Merchant-presented</button>
+    <button class="tab" data-tab="upm">4 &middot; User-presented</button>
+    <button class="tab" data-tab="common">Common APIs</button>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- OVERVIEW -->
+  <!-- ============================================================ -->
+  <div class="tab-content active" id="tab-intro">
+    <div class="intro-card">
+      <h2>What is Alipay+?</h2>
+      <p>Alipay+ is an acquirer network that lets a single integration reach dozens of Asian e-wallets (Alipay CN, AlipayHK, DANA, GCash, TrueMoney, KakaoPay, Touch&rsquo;nGo, bKash, etc.) through one API contract.</p>
+      <p style="margin-top:8px;">Four payment <em>products</em> are covered by the same spec:</p>
+      <div class="grid" style="grid-template-columns: 1fr 1fr; margin-top: 10px;">
+        <div class="panel" style="margin:0;">
+          <h3 style="color:#1677FF;">Online</h3>
+          <ul style="margin-left:18px;font-size:0.85em;">
+            <li><strong>Cashier Payment</strong> — customer picks an Alipay+ wallet at checkout, gets redirected to wallet to confirm.</li>
+            <li><strong>Auto Debit</strong> — one-time authorization, then the merchant charges the wallet on its own (subscriptions, usage-based).</li>
+          </ul>
+        </div>
+        <div class="panel" style="margin:0;">
+          <h3 style="color:#1677FF;">In-store</h3>
+          <ul style="margin-left:18px;font-size:0.85em;">
+            <li><strong>Merchant-presented Mode</strong> — POS displays a QR, customer scans with their wallet.</li>
+            <li><strong>User-presented Mode</strong> — wallet displays a QR/barcode, merchant POS scans it.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Actors</h2>
+        <table class="field-table">
+          <tr><th>Actor</th><th>Role</th></tr>
+          <tr><td>User</td><td>Shopper holding an Alipay+ partner wallet</td></tr>
+          <tr><td>Merchant</td><td>Your client (retailer, SaaS, streaming)</td></tr>
+          <tr><td>Acquirer (ACQP)</td><td>The integrator — this is <em>us</em> (Commerce Hub)</td></tr>
+          <tr><td>Alipay+</td><td>The acquirer-side network that normalises all wallet APIs</td></tr>
+          <tr><td>MPP (Mobile Payment Partner)</td><td>The wallet itself — DANA, GCash, Alipay, etc.</td></tr>
+        </table>
+      </div>
+      <div class="panel">
+        <h2>API base path</h2>
+        <div class="step-detail">All endpoints live under <code>/aps/api/v1/*</code> on the Alipay+ gateway.
+Mocks in this prototype use <code>/api/alipayplus/*</code> on the local test-harness so you can see request/response shapes without real credentials.</div>
+        <h3>Product expiry defaults (cancellation window)</h3>
+        <table class="timer-table">
+          <tr><td>Cashier Payment</td><td><strong>10 min</strong></td></tr>
+          <tr><td>Auto Debit charge</td><td><strong>1 min</strong></td></tr>
+          <tr><td>Merchant-presented mode</td><td><strong>3 min</strong></td></tr>
+          <tr><td>User-presented mode</td><td><strong>1 min</strong></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Supported wallets (partial list, shown in this demo)</h2>
+      <div class="wallet-list" id="intro-wallets">
+        <span class="wallet-chip">Alipay</span>
+        <span class="wallet-chip">AlipayHK</span>
+        <span class="wallet-chip">DANA</span>
+        <span class="wallet-chip">GCash</span>
+        <span class="wallet-chip">TrueMoney</span>
+        <span class="wallet-chip">KakaoPay</span>
+        <span class="wallet-chip">Touch&rsquo;nGo</span>
+        <span class="wallet-chip">Rabbit LINE Pay</span>
+        <span class="wallet-chip">bKash</span>
+        <span class="wallet-chip">Hipay</span>
+        <span class="wallet-chip">&hellip;and more</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- CASHIER PAYMENT -->
+  <!-- ============================================================ -->
+  <div class="tab-content" id="tab-cashier">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h2>Sequence: Cashier Payment</h2>
+          <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant M as Merchant
+  participant A as Acquirer (us)
+  participant AP as Alipay+
+  participant W as Wallet (MPP)
+  U->>M: 1. Place order
+  M->>A: 2. Consult methods
+  A->>AP: 3. POST /consultPayment
+  AP-->>A: 4. Payment options
+  A-->>M: 5. Render wallets
+  U->>M: 6. Pick wallet
+  M->>A: 7. Pay request
+  A->>AP: 8. POST /pay
+  AP-->>A: 9. normalUrl
+  A-->>M: 10. Redirect URL
+  M->>W: 11. Redirect user
+  U->>W: 12. Confirm + PIN
+  W-->>AP: 13. Payment done
+  AP-->>A: 14. notifyPayment
+  AP-->>M: 15. Redirect back
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2>API Walkthrough</h2>
+
+          <div class="step" id="cashier-step1">
+            <div class="step-header"><span class="step-title">1. Consult available wallets</span><span class="badge pending" id="cashier-step1-badge">PENDING</span></div>
+            <div class="step-endpoint">POST /aps/api/v1/payments/consultPayment</div>
+            <button onclick="run('cashier-step1', '/api/alipayplus/consultPayment', { paymentAmount:{value:'4900',currency:'HKD'}, settlementCurrency:'USD', region:'HK' })">Run consultPayment</button>
+            <div class="step-detail" id="cashier-step1-detail">Click to list wallets available for the amount + region.</div>
+          </div>
+
+          <div class="step" id="cashier-step2">
+            <div class="step-header"><span class="step-title">2. Create payment &amp; get redirect URL</span><span class="badge pending" id="cashier-step2-badge">PENDING</span></div>
+            <div class="step-endpoint">POST /aps/api/v1/payments/pay</div>
+            <button onclick="run('cashier-step2', '/api/alipayplus/pay', { amount: 49, currency:'HKD', merchantOrderId:'ORD-'+Date.now(), returnUrl:'https://indiebookstore.com/return' })">Run pay</button>
+            <div class="step-detail" id="cashier-step2-detail">Response contains <code>normalUrl</code> — redirect the user there. Default payment expiry: 10 min.</div>
+          </div>
+
+          <div class="step" id="cashier-step3">
+            <div class="step-header"><span class="step-title">3. User confirms on wallet (off-site)</span><span class="badge pending" id="cashier-step3-badge">PENDING</span></div>
+            <div class="step-endpoint">(browser redirect — no API from us)</div>
+            <button class="secondary" onclick="simulateRedirect('cashier-step3')">Simulate user confirms</button>
+            <div class="step-detail" id="cashier-step3-detail">User sees MPP checkout page, enters PIN, taps Pay.</div>
+          </div>
+
+          <div class="step" id="cashier-step4">
+            <div class="step-header"><span class="step-title">4. Alipay+ fires async notification</span><span class="badge pending" id="cashier-step4-badge">PENDING</span></div>
+            <div class="step-endpoint">POST {acquirer-webhook} ← /notifyPayment</div>
+            <button onclick="run('cashier-step4', '/api/alipayplus/notifyPayment/simulate', { product:'cashier', paymentStatus:'SUCCESS' })">Simulate notify webhook</button>
+            <div class="step-detail" id="cashier-step4-detail">Alipay+ retries up to 7 times on non-2xx: 2m, 10m, 10m, 1h, 2h, 6h, 15h.</div>
+          </div>
+
+          <div class="step" id="cashier-step5">
+            <div class="step-header"><span class="step-title">5. (Fallback) Inquire payment</span><span class="badge pending" id="cashier-step5-badge">PENDING</span></div>
+            <div class="step-endpoint">GET /aps/api/v1/payments/inquiryPayment</div>
+            <button onclick="runGet('cashier-step5', '/api/alipayplus/inquiry/', 'paymentId')">Inquire latest paymentId</button>
+            <div class="step-detail" id="cashier-step5-detail">Poll max once per 5s. Use if you missed the webhook.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Mandatory request fields (<code>/payments/pay</code>)</h2>
+          <table class="field-table">
+            <tr><th>Field</th><th>Req?</th><th>Meaning</th></tr>
+            <tr><td><code>paymentRequestId</code></td><td class="m">M</td><td>Idempotency key (your side)</td></tr>
+            <tr><td><code>paymentAmount.value</code></td><td class="m">M</td><td>Minor units as string ("4900" = HKD 49.00)</td></tr>
+            <tr><td><code>paymentAmount.currency</code></td><td class="m">M</td><td>ISO-4217</td></tr>
+            <tr><td><code>order</code></td><td class="m">M</td><td>orderDescription, merchant (name, MCC), env (websiteUrl)</td></tr>
+            <tr><td><code>paymentRedirectUrl</code></td><td class="m">M</td><td>Where wallet sends user back after confirm</td></tr>
+            <tr><td><code>paymentNotifyUrl</code></td><td class="o">O</td><td>Override default webhook URL</td></tr>
+          </table>
+        </div>
+
+        <div class="takeaway">
+          <strong>Takeaway:</strong> Cashier Payment = classic checkout redirect. We call <code>consultPayment</code> to know which wallets to show, <code>pay</code> to get a redirect URL, then wait for the async <code>notifyPayment</code> webhook. Identical shape to hosted-page card flows.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- AUTO DEBIT -->
+  <!-- ============================================================ -->
+  <div class="tab-content" id="tab-autodebit">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h2>Sequence: Auto Debit (two phases)</h2>
+          <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant M as Merchant
+  participant A as Acquirer
+  participant AP as Alipay+
+  participant W as Wallet
+  Note over U,W: Phase 1 — Account Binding
+  U->>M: 1. Start subscription
+  M->>A: 2. Bind request
+  A->>AP: 3. POST /authorizations/prepare
+  AP-->>A: 4. authUrl
+  A-->>M: 5. Redirect to authUrl
+  U->>W: 6. Authorize (scope=AGREEMENT_PAY)
+  W-->>A: 7. authCode (via redirect)
+  A->>AP: 8. POST /authorizations/applyToken
+  AP-->>A: 9. accessToken + refreshToken
+  Note over U,W: Phase 2 — Recurring Charge
+  M->>A: 10. Charge request
+  A->>AP: 11. POST /payments/pay (with accessToken)
+  AP->>W: 12. Debit
+  W-->>AP: 13. Done
+  AP-->>A: 14. Notify/response
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2>API Walkthrough</h2>
+
+          <div class="step" id="auto-step1">
+            <div class="step-header"><span class="step-title">1. Consult methods (same as Cashier)</span><span class="badge pending" id="auto-step1-badge">PENDING</span></div>
+            <div class="step-endpoint">POST /aps/api/v1/payments/consultPayment</div>
+            <button onclick="run('auto-step1', '/api/alipayplus/consultPayment', { settlementCurrency:'USD', region:'ID' })">Run consultPayment</button>
+            <div class="step-detail" id="auto-step1-detail">List wallets that support AGREEMENT_PAY scope for this user&rsquo;s region.</div>
+          </div>
+
+          <div class="step" id="auto-step2">
+            <div class="step-header"><span class="step-title">2. Prepare authorization URL</span><span class="badge pending" id="auto-step2-badge">PENDING</span></div>
+            <div class="step-endpoint">POST /aps/api/v1/authorizations/prepare</div>
+            <button onclick="run('auto-step2', '/api/alipayplus/authorizations/prepare', { merchantRegistrationId:'MERCH_001', scopes:['AGREEMENT_PAY','USER_LOGIN_ID'], redirectUrl:'https://iqiyi.com/auth/return' })">Run prepare</button>
+            <div class="step-detail" id="auto-step2-detail">Must include <code>AGREEMENT_PAY</code> and <code>USER_LOGIN_ID</code> scopes.</div>
+          </div>
+
+          <div class="step" id="auto-step3">
+            <div class="step-header"><span class="step-title">3. User authorizes in wallet (off-site)</span><span class="badge pending" id="auto-step3-badge">PENDING</span></div>
+            <div class="step-endpoint">(browser redirect — no API from us)</div>
+            <button class="secondary" onclick="simulateRedirect('auto-step3')">Simulate user authorizes</button>
+            <div class="step-detail" id="auto-step3-detail">Wallet redirects back with a one-time <code>authCode</code>.</div>
+          </div>
+
+          <div class="step" id="auto-step4">
+            <div class="step-header"><span class="step-title">4. Exchange authCode for accessToken</span><span class="badge pending" id="auto-step4-badge">PENDING</span></div>
+            <div class="step-endpoint">POST /aps/api/v1/authorizations/applyToken</div>
+            <button onclick="run('auto-step4', '/api/alipayplus/authorizations/applyToken', { grantType:'AUTHORIZATION_CODE', authCode:'AC_'+Math.random().toString(36).slice(2,14).toUpperCase() })">Run applyToken</button>
+            <div class="step-detail" id="auto-step4-detail"><code>accessToken</code> valid ~90 days; <code>refreshToken</code> ~365 days. Store and refresh before expiry.</div>
+          </div>
+
+          <div class="step" id="auto-step5">
+            <div class="step-header"><span class="step-title">5. Charge with accessToken</span><span class="badge pending" id="auto-step5-badge">PENDING</span></div>
+            <div class="step-endpoint">POST /aps/api/v1/payments/pay</div>
+            <button onclick="runAutoPay()">Run pay (uses token from step 4)</button>
+            <div class="step-detail" id="auto-step5-detail">Charge expiry default: <strong>1 min</strong>. No user interaction on charge.</div>
+          </div>
+
+          <div class="step" id="auto-step6">
+            <div class="step-header"><span class="step-title">6. (Later) Unbind / cancel token</span><span class="badge pending" id="auto-step6-badge">PENDING</span></div>
+            <div class="step-endpoint">POST /aps/api/v1/authorizations/cancelToken</div>
+            <button class="secondary" onclick="runCancelToken()">Run cancelToken</button>
+            <div class="step-detail" id="auto-step6-detail">Call when user cancels subscription or deletes payment method.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Token lifecycle fields</h2>
+          <table class="field-table">
+            <tr><th>Field</th><th>Req?</th><th>Notes</th></tr>
+            <tr><td><code>scopes</code></td><td class="m">M</td><td>Must include <code>AGREEMENT_PAY</code>, <code>USER_LOGIN_ID</code></td></tr>
+            <tr><td><code>authCode</code></td><td class="m">M</td><td>One-time, from wallet redirect</td></tr>
+            <tr><td><code>accessToken</code></td><td class="m">M</td><td>Long-lived, used on every charge</td></tr>
+            <tr><td><code>refreshToken</code></td><td class="m">M</td><td>Refresh <em>before</em> accessToken expires</td></tr>
+            <tr><td><code>customerId</code></td><td class="o">O</td><td>Stable wallet-side user handle</td></tr>
+          </table>
+        </div>
+
+        <div class="takeaway">
+          <strong>Takeaway:</strong> Auto Debit = OAuth-style token issuance plus token-auth&rsquo;d charges. Two separate flows: bind once, then charge N times. The <em>token</em> is the payment instrument — treat it like a saved card.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MERCHANT-PRESENTED MODE -->
+  <!-- ============================================================ -->
+  <div class="tab-content" id="tab-mpm">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h2>Sequence: Merchant-presented Mode</h2>
+          <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant M as Merchant (POS)
+  participant A as Acquirer
+  participant AP as Alipay+
+  participant W as Wallet
+  U->>M: 1. Add items at till
+  M->>A: 2. Send order
+  A->>AP: 3. POST /payments/pay
+  AP-->>A: 4. codeValue (QR payload)
+  A-->>M: 5. Return QR to POS
+  M->>U: 6. Display QR on screen
+  U->>W: 7. Open wallet, scan QR
+  W->>AP: 8. Read order info
+  U->>W: 9. Confirm + PIN
+  W-->>AP: 10. Done
+  AP-->>A: 11. notifyPayment
+  A-->>M: 12. Receipt print
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2>API Walkthrough</h2>
+
+          <div class="step" id="mpm-step1">
+            <div class="step-header"><span class="step-title">1. Generate merchant order QR</span><span class="badge pending" id="mpm-step1-badge">PENDING</span></div>
+            <div class="step-endpoint">POST /aps/api/v1/payments/pay  (productCode=IN_STORE_PAYMENT)</div>
+            <button onclick="runMpm()">Generate QR for HKD 153.30</button>
+            <div class="step-detail" id="mpm-step1-detail">Response returns <code>codeDetails.codeValue</code> — render as QR image. Expires in 3 min.</div>
+            <div id="mpm-qr-container" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="step" id="mpm-step2">
+            <div class="step-header"><span class="step-title">2. User scans with wallet (off-site)</span><span class="badge pending" id="mpm-step2-badge">PENDING</span></div>
+            <div class="step-endpoint">(wallet-side — no API from us)</div>
+            <button class="secondary" onclick="simulateRedirect('mpm-step2')">Simulate user scans + pays</button>
+            <div class="step-detail" id="mpm-step2-detail">Wallet reads QR, shows order confirmation, user enters PIN.</div>
+          </div>
+
+          <div class="step" id="mpm-step3">
+            <div class="step-header"><span class="step-title">3. Alipay+ async notification</span><span class="badge pending" id="mpm-step3-badge">PENDING</span></div>
+            <div class="step-endpoint">POST {acquirer-webhook} ← /notifyPayment</div>
+            <button onclick="run('mpm-step3', '/api/alipayplus/notifyPayment/simulate', { product:'mpm', paymentStatus:'SUCCESS', paymentAmount:{value:'15330',currency:'HKD'} })">Simulate webhook</button>
+            <div class="step-detail" id="mpm-step3-detail">Webhook triggers POS receipt print and customer-facing payment success screen.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Order code vs Entry code</h2>
+          <table class="field-table">
+            <tr><th>Variant</th><th>Who generates</th><th>Amount</th><th>Use case</th></tr>
+            <tr><td><strong>Order code</strong> (dynamic)</td><td>Alipay+ (per order)</td><td>Pre-filled</td><td>POS till — different QR per transaction</td></tr>
+            <tr><td><strong>Entry code</strong> (static)</td><td>Acquirer or merchant</td><td>User enters on wallet</td><td>Table-tent, small merchant, reusable</td></tr>
+          </table>
+          <div style="margin-top:10px;font-size:0.75em;color:#888;">Brand rule: receipt must print &quot;Alipay+&quot; (not the specific wallet). POS button must say &quot;Alipay+&quot;. Transaction time in local timezone, accurate to seconds.</div>
+        </div>
+
+        <div class="takeaway">
+          <strong>Takeaway:</strong> MPM = <em>merchant shows QR, customer scans</em>. One API call (<code>pay</code>) returns the code payload; you render it as an image. Customer&rsquo;s wallet does the rest.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- USER-PRESENTED MODE -->
+  <!-- ============================================================ -->
+  <div class="tab-content" id="tab-upm">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h2>Sequence: User-presented Mode</h2>
+          <div class="mermaid">
+sequenceDiagram
+  participant U as User
+  participant M as Merchant (POS scanner)
+  participant A as Acquirer
+  participant AP as Alipay+
+  participant W as Wallet
+  U->>W: 1. Open wallet, tap "Pay"
+  W-->>U: 2. Show payment code (QR/barcode)
+  M->>U: 3. POS scans user's code
+  M->>A: 4. Send code + amount
+  A->>A: 5. Identify Alipay+ by prefix (25-30)
+  A->>AP: 6. POST /payments/pay + paymentCode
+  AP->>W: 7. Initiate debit
+  W-->>AP: 8. Done
+  AP-->>A: 9. notifyPayment
+  A-->>M: 10. Receipt print
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2>API Walkthrough</h2>
+
+          <div class="step" id="upm-step1">
+            <div class="step-header"><span class="step-title">1. Validate scanned code prefix</span><span class="badge pending" id="upm-step1-badge">PENDING</span></div>
+            <div class="step-endpoint">(acquirer-side check before API call)</div>
+            <div style="margin-top:6px;font-size:0.78em;color:#ccc;">Paste a code to scan. Alipay+ codes are <strong>17&ndash;24 digits, starting with 25, 26, 27, 28, 29, or 30</strong>.</div>
+            <input type="text" id="upm-code" placeholder="e.g. 2521234567890123456" value="2521234567890123456">
+            <button onclick="runUpm()">Scan &amp; pay</button>
+            <button class="secondary" onclick="document.getElementById('upm-code').value='4111111111111111'">Try a card PAN (should fail)</button>
+            <div class="step-detail" id="upm-step1-detail">Valid codes → hit <code>/payments/pay</code>. Invalid codes → don&rsquo;t hit Alipay+, route to card flow instead.</div>
+          </div>
+
+          <div class="step" id="upm-step2">
+            <div class="step-header"><span class="step-title">2. Alipay+ processes in real time</span><span class="badge pending" id="upm-step2-badge">PENDING</span></div>
+            <div class="step-endpoint">(Alipay+ returns final status in step 1 response)</div>
+            <div class="step-detail" id="upm-step2-detail">Unlike Cashier/Auto Debit, UPM typically returns final <code>paymentStatus</code> synchronously. notifyPayment is belt-and-braces.</div>
+          </div>
+
+          <div class="step" id="upm-step3">
+            <div class="step-header"><span class="step-title">3. Confirmation webhook</span><span class="badge pending" id="upm-step3-badge">PENDING</span></div>
+            <div class="step-endpoint">POST {acquirer-webhook} ← /notifyPayment</div>
+            <button onclick="run('upm-step3', '/api/alipayplus/notifyPayment/simulate', { product:'upm', paymentStatus:'SUCCESS' })">Simulate webhook</button>
+            <div class="step-detail" id="upm-step3-detail">Also used for async corrections (e.g. wallet risk-rejects after initial approval).</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Why the prefix matters</h2>
+          <p style="font-size:0.8em;color:#ccc;">A POS scanner doesn&rsquo;t know <em>which</em> wallet a code belongs to before it reads it. Alipay+ reserves prefixes <code>25&ndash;30</code> (17&ndash;24 digits total) so the acquirer can route correctly:</p>
+          <table class="field-table">
+            <tr><th>Prefix</th><th>Route</th></tr>
+            <tr><td>25, 26, 27, 28, 29, 30 (17&ndash;24 digits)</td><td>Alipay+ <code>/payments/pay</code></td></tr>
+            <tr><td>4, 5 (13&ndash;19 digits)</td><td>Card rails (Visa / Mastercard)</td></tr>
+            <tr><td>28 (WeChat 18 digits)</td><td>WeChat Pay native (conflict — check length + issuer agreement)</td></tr>
+          </table>
+          <div style="margin-top:10px;font-size:0.75em;color:#888;">Tip: build your scanner to accept 32 digits for future expansion.</div>
+        </div>
+
+        <div class="takeaway">
+          <strong>Takeaway:</strong> UPM = <em>customer shows QR, merchant scans</em>. One API call. The only gotcha is prefix routing — that&rsquo;s how we know to send it to Alipay+ and not to card rails.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- COMMON APIs -->
+  <!-- ============================================================ -->
+  <div class="tab-content" id="tab-common">
+    <div class="grid">
+      <div class="panel">
+        <h2>Cancel, Inquire, Refund</h2>
+        <div class="step">
+          <div class="step-header"><span class="step-title">Cancel (before settlement)</span><span class="badge pending" id="common-cancel-badge">PENDING</span></div>
+          <div class="step-endpoint">POST /aps/api/v1/payments/cancelPayment</div>
+          <button onclick="run('common-cancel', '/api/alipayplus/cancelPayment', { paymentId:'AP_TEST_'+Date.now(), paymentRequestId:'req-'+Date.now() })">Run cancelPayment</button>
+          <div class="step-detail" id="common-cancel-detail">Window: before T+1 00:15 UTC+8. After that, use refund instead.</div>
+        </div>
+        <div class="step">
+          <div class="step-header"><span class="step-title">Inquire (poll on webhook miss)</span><span class="badge pending" id="common-inquiry-badge">PENDING</span></div>
+          <div class="step-endpoint">GET /aps/api/v1/payments/inquiryPayment</div>
+          <button onclick="runGet('common-inquiry', '/api/alipayplus/inquiry/', 'paymentId')">Inquire latest paymentId</button>
+          <div class="step-detail" id="common-inquiry-detail">Rate: max 1 call / 5 sec. Data retained 1+ year.</div>
+        </div>
+        <div class="step">
+          <div class="step-header"><span class="step-title">Refund (full or partial)</span><span class="badge pending" id="common-refund-badge">PENDING</span></div>
+          <div class="step-endpoint">POST /aps/api/v1/payments/refund</div>
+          <button onclick="run('common-refund', '/api/alipayplus/refund', { refundRequestId:'refundReq-'+Date.now(), paymentId:'AP_TEST_123', amount:'1000', currency:'USD', reason:'customer request' })">Run refund</button>
+          <div class="step-detail" id="common-refund-detail">Valid up to 365 days post-payment. Idempotent on <code>refundRequestId</code>.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Notification retry policy</h2>
+        <p style="font-size:0.82em;color:#ccc;">Every <code>notifyPayment</code> webhook expects a 2xx response with <code>resultStatus=S</code>. If we don&rsquo;t respond success, Alipay+ retries:</p>
+        <table class="field-table">
+          <tr><th>#</th><th>Interval since last try</th></tr>
+          <tr><td>1</td><td>2 minutes</td></tr>
+          <tr><td>2</td><td>10 minutes</td></tr>
+          <tr><td>3</td><td>10 minutes</td></tr>
+          <tr><td>4</td><td>1 hour</td></tr>
+          <tr><td>5</td><td>2 hours</td></tr>
+          <tr><td>6</td><td>6 hours</td></tr>
+          <tr><td>7</td><td>15 hours</td></tr>
+        </table>
+        <p style="margin-top:8px;font-size:0.8em;color:#888;">Total 7 attempts over ~24h. After that, your only source of truth is <code>inquiryPayment</code>.</p>
+
+        <h3 style="margin-top:16px;">Settlement &amp; clearing files</h3>
+        <ul style="font-size:0.8em;color:#ccc;margin-left:18px;margin-top:6px;">
+          <li>Clearing file: <strong>T+1 calendar day</strong> via SFTP, cut-off 00:00 UTC+8.</li>
+          <li>Settlement file: <strong>T+2 working day</strong>, funds remitted same day.</li>
+          <li>Three clearing file types: transaction detail, transaction summary, fee.</li>
+          <li>Alipay+ consolidates all wallets in one settlement file (AlipayCN is the exception — settled separately).</li>
+        </ul>
+
+        <h3 style="margin-top:16px;">Merchant registration</h3>
+        <ul style="font-size:0.8em;color:#ccc;margin-left:18px;margin-top:6px;">
+          <li>Either via API (<code>/merchants/registration</code>) or Alipay+ Partner Workspace UI.</li>
+          <li>Registration takes ~7 days per wallet to propagate.</li>
+          <li>Online merchants must be registered <em>before</em> going live.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SHARED API INSPECTOR (bottom) -->
+  <!-- ============================================================ -->
+  <div class="inspector" id="inspector">
+    <div class="inspector-header">
+      <h3>API Inspector (shared across tabs)</h3>
+      <div>
+        <button class="secondary" onclick="refreshLog()">Refresh from /api/test-log</button>
+        <button class="secondary" onclick="clearInspector()">Clear view</button>
+      </div>
+    </div>
+    <div id="inspector-body"></div>
+  </div>
+
+  <script>
+    // ----- State -----
+    const state = {
+      lastCashierPaymentId: null,
+      lastAutoAccessToken: null,
+      lastAutoRefreshToken: null,
+      lastMpmPaymentId: null,
+      lastUpmPaymentId: null,
+    };
+    const inspectorEntries = [];
+
+    // ----- Mermaid init -----
+    mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: {
+      primaryColor: '#0f1a2e', primaryTextColor: '#1677FF', lineColor: '#1677FF',
+      secondaryColor: '#1a1a1a', tertiaryColor: '#ffffff', fontSize: '13px'
+    }});
+
+    // ----- Tabs -----
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + target).classList.add('active');
+      });
+    });
+
+    // ----- Step helpers -----
+    function setStep(stepId, status, detailText) {
+      const stepEl = document.getElementById(stepId);
+      if (!stepEl) return;
+      stepEl.classList.remove('active', 'pass', 'fail');
+      stepEl.classList.add(status);
+      const badge = document.getElementById(stepId + '-badge');
+      if (badge) {
+        badge.classList.remove('pass', 'fail', 'pending', 'active');
+        badge.classList.add(status);
+        badge.textContent = status.toUpperCase();
+      }
+      if (detailText !== undefined) {
+        const detail = document.getElementById(stepId + '-detail');
+        if (detail) detail.textContent = detailText;
+      }
+    }
+
+    // ----- Inspector -----
+    function pushInspector(method, url, requestBody, responseBody, ok) {
+      const entry = { method, url, requestBody, responseBody, ok, time: new Date().toLocaleTimeString() };
+      inspectorEntries.unshift(entry);
+      if (inspectorEntries.length > 40) inspectorEntries.pop();
+      renderInspector();
+    }
+    function renderInspector() {
+      const body = document.getElementById('inspector-body');
+      body.innerHTML = inspectorEntries.map(e => `
+        <div class="log-entry ${e.ok ? '' : 'fail'}">
+          <span class="log-method">${e.method}</span> ${e.url}
+          <span class="log-status ${e.ok ? '' : 'fail'}">&mdash; ${e.ok ? 'OK' : 'FAIL'}</span>
+          <span style="color:#666;float:right;">${e.time}</span>
+          ${e.requestBody ? `<div class="log-payload">req: ${escapeHtml(JSON.stringify(e.requestBody))}</div>` : ''}
+          <div class="log-payload">res: ${escapeHtml(JSON.stringify(e.responseBody).slice(0, 800))}</div>
+        </div>
+      `).join('');
+    }
+    function clearInspector() {
+      inspectorEntries.length = 0;
+      renderInspector();
+    }
+    async function refreshLog() {
+      try {
+        const r = await fetch('/api/test-log');
+        const j = await r.json();
+        const alipayEntries = (j.log || []).filter(x => x.apm === 'alipayplus').slice(-15).reverse();
+        inspectorEntries.length = 0;
+        alipayEntries.forEach(x => inspectorEntries.push({
+          method: 'SERVER',
+          url: `[${x.apm}] ${x.step}`,
+          requestBody: x.request,
+          responseBody: x.response,
+          ok: x.status === 'PASS',
+          time: new Date(x.timestamp).toLocaleTimeString()
+        }));
+        renderInspector();
+      } catch (e) { console.error(e); }
+    }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    // ----- Generic runner -----
+    async function run(stepId, url, body) {
+      setStep(stepId, 'active');
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const json = await resp.json();
+        pushInspector('POST', url, body, json, resp.ok);
+        // capture IDs
+        if (json.paymentId && stepId.startsWith('cashier')) state.lastCashierPaymentId = json.paymentId;
+        if (json.paymentId && stepId === 'mpm-step1') state.lastMpmPaymentId = json.paymentId;
+        if (json.paymentId && stepId === 'upm-step1') state.lastUpmPaymentId = json.paymentId;
+        if (json._raw && json._raw.paymentId && stepId === 'cashier-step2') state.lastCashierPaymentId = json._raw.paymentId;
+        if (json.accessToken && stepId === 'auto-step4') { state.lastAutoAccessToken = json.accessToken; state.lastAutoRefreshToken = json.refreshToken; }
+        setStep(stepId, resp.ok ? 'pass' : 'fail',
+          resp.ok
+            ? `${url}\n← ${JSON.stringify(json).slice(0, 400)}`
+            : `${url}\nFAIL ${resp.status}: ${JSON.stringify(json).slice(0, 400)}`);
+        return { json, ok: resp.ok };
+      } catch (err) {
+        pushInspector('POST', url, body, { error: err.message }, false);
+        setStep(stepId, 'fail', `${url}\nError: ${err.message}`);
+        return { json: null, ok: false };
+      }
+    }
+
+    async function runGet(stepId, urlPrefix, idField) {
+      setStep(stepId, 'active');
+      const id = state.lastCashierPaymentId || state.lastMpmPaymentId || state.lastUpmPaymentId || 'AP_DEMO_123';
+      const url = urlPrefix + id;
+      try {
+        const resp = await fetch(url);
+        const json = await resp.json();
+        pushInspector('GET', url, null, json, resp.ok);
+        setStep(stepId, resp.ok ? 'pass' : 'fail', `${url}\n← ${JSON.stringify(json).slice(0, 400)}`);
+      } catch (err) {
+        pushInspector('GET', url, null, { error: err.message }, false);
+        setStep(stepId, 'fail', `${url}\nError: ${err.message}`);
+      }
+    }
+
+    function simulateRedirect(stepId) {
+      setStep(stepId, 'pass', '(simulated — user confirmed off-site; wallet returned redirect/authCode)');
+    }
+
+    // ----- Auto Debit step 5 uses the token from step 4 -----
+    async function runAutoPay() {
+      if (!state.lastAutoAccessToken) {
+        setStep('auto-step5', 'fail', 'Run step 4 (applyToken) first to get an accessToken.');
+        return;
+      }
+      await run('auto-step5', '/api/alipayplus/payWithToken', {
+        accessToken: state.lastAutoAccessToken,
+        paymentRequestId: 'recurring-' + Date.now(),
+        paymentAmount: { value: '299900', currency: 'IDR' }
+      });
+    }
+
+    async function runCancelToken() {
+      if (!state.lastAutoAccessToken) {
+        setStep('auto-step6', 'fail', 'No token to cancel — run step 4 first.');
+        return;
+      }
+      await run('auto-step6', '/api/alipayplus/authorizations/cancelToken', {
+        accessToken: state.lastAutoAccessToken
+      });
+    }
+
+    // ----- MPM step 1 includes QR rendering -----
+    async function runMpm() {
+      const { json, ok } = await run('mpm-step1', '/api/alipayplus/pay/mpm', {
+        paymentRequestId: 'mpm-' + Date.now(),
+        paymentAmount: { value: '15330', currency: 'HKD' },
+        order: { orderDescription: 'Burger Hub - Family Combo', merchant: { merchantName: 'Burger Hub', merchantMCC: '5814' } }
+      });
+      if (ok && json && json.codeDetails && json.codeDetails.codeValue) {
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(json.codeDetails.codeValue)}`;
+        document.getElementById('mpm-qr-container').innerHTML = `
+          <div style="background:#fff;display:inline-block;padding:8px;border-radius:6px;">
+            <img src="${qrUrl}" alt="Alipay+ MPM QR" width="200" height="200" />
+          </div>
+          <div style="margin-top:6px;font-family:ui-monospace,Menlo,monospace;font-size:0.72em;color:#888;">codeValue: ${json.codeDetails.codeValue}</div>
+        `;
+      }
+    }
+
+    // ----- UPM step 1 validates prefix -----
+    async function runUpm() {
+      const code = document.getElementById('upm-code').value.trim();
+      await run('upm-step1', '/api/alipayplus/pay/upm', {
+        paymentCode: code,
+        paymentRequestId: 'upm-' + Date.now(),
+        paymentAmount: { value: '15330', currency: 'HKD' }
+      });
+    }
+  </script>
+</body>
+</html>
